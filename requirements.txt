@@ -4,6 +4,4 @@ numpy
 matplotlib
 scikit-learn
 statsmodels
-ucimlrepo
 openpyxl
-
