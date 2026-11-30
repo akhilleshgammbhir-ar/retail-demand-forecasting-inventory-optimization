@@ -14,23 +14,34 @@ st.write("A practical analytics app that forecasts retail demand and demonstrate
 
 
 
-@st.cache_data(show_spinner="Loading retail dataset...")
+
+@st.cache_data(show_spinner="Downloading and loading retail dataset...")
 def load_weekly_data():
-    from pathlib import Path
+    import io
+    import zipfile
+    import urllib.request
 
-    file_path = (
-        Path(__file__).parent
-        / "raw"
-        / "online_retail_II.xlsx"
-    )
+    url = "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip"
 
-    if not file_path.exists():
-        raise FileNotFoundError(
-            f"Dataset not found: {file_path}"
+    with st.spinner("Downloading the official UCI retail dataset..."):
+        with urllib.request.urlopen(url, timeout=300) as response:
+            zip_data = response.read()
+
+    with zipfile.ZipFile(io.BytesIO(zip_data)) as archive:
+        excel_file = next(
+            (name for name in archive.namelist()
+             if name.lower().endswith(".xlsx")),
+            None
         )
 
-    sheets = pd.read_excel(file_path, sheet_name=None)
+        if excel_file is None:
+            raise FileNotFoundError("No Excel workbook found in the UCI dataset.")
+
+        workbook = io.BytesIO(archive.read(excel_file))
+        sheets = pd.read_excel(workbook, sheet_name=None)
+
     df = pd.concat(sheets.values(), ignore_index=True)
+
 
     df.columns = [
         str(c).strip().lower().replace(" ", "").replace("_", "")
